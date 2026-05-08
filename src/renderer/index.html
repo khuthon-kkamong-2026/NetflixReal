@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>Netflix Shuffle</title>
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #0a0a0a;
+        --bg-elev: #161616;
+        --bg-card: #1c1c1c;
+        --border: #2a2a2a;
+        --border-strong: #3a3a3a;
+        --text: #f5f5f5;
+        --text-dim: #888;
+        --text-faint: #555;
+        --accent: #e50914;
+        --accent-glow: rgba(229, 9, 20, 0.35);
+        --control-h: 56px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        height: 100%;
+        overflow: hidden;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Fraunces', Georgia, serif;
+        font-feature-settings: 'ss01', 'ss02';
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ─────────── 컨트롤 바 ─────────── */
+      .control-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: var(--control-h);
+        background: var(--bg-elev);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 20px;
+        gap: 16px;
+        z-index: 100;
+        -webkit-app-region: drag;
+      }
+
+      .control-bar > * {
+        -webkit-app-region: no-drag;
+      }
+
+      .brand {
+        font-family: 'Fraunces', serif;
+        font-weight: 900;
+        font-style: italic;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        color: var(--text);
+        margin-right: 8px;
+      }
+      .brand .dot {
+        color: var(--accent);
+      }
+
+      .mode-toggle {
+        display: flex;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        position: relative;
+      }
+
+      .mode-btn {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        background: transparent;
+        color: var(--text-dim);
+        border: 0;
+        padding: 7px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: color 0.2s;
+        position: relative;
+        z-index: 1;
+      }
+
+      .mode-btn.active {
+        color: var(--text);
+      }
+
+      .mode-btn.active.shuffle {
+        background: var(--accent);
+        box-shadow: 0 0 24px var(--accent-glow);
+      }
+
+      .mode-btn.active.netflix {
+        background: #2a2a2a;
+      }
+
+      .mode-btn:not(.active):hover {
+        color: var(--text);
+      }
+
+      .spacer {
+        flex: 1;
+      }
+
+      .secondary-btn {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        background: transparent;
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+        padding: 7px 14px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .secondary-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .secondary-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      /* ─────────── 메인 영역 ─────────── */
+      .main {
+        position: absolute;
+        top: var(--control-h);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      /* ─────────── 셔플 헤더 ─────────── */
+      .shuffle-header {
+        padding: 60px 60px 40px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 40px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .shuffle-title {
+        font-family: 'Fraunces', serif;
+        font-weight: 900;
+        font-size: 72px;
+        line-height: 0.95;
+        letter-spacing: -0.04em;
+      }
+      .shuffle-title .it {
+        font-style: italic;
+        font-weight: 500;
+        color: var(--accent);
+      }
+
+      .shuffle-meta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--text-dim);
+        text-align: right;
+        line-height: 1.7;
+        white-space: nowrap;
+      }
+      .shuffle-meta .num {
+        color: var(--accent);
+        font-weight: 500;
+      }
+
+      .reshuffle-btn {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        background: var(--accent);
+        color: white;
+        border: 0;
+        padding: 14px 28px;
+        border-radius: 4px;
+        cursor: pointer;
+        box-shadow: 0 4px 24px var(--accent-glow);
+        transition: transform 0.15s;
+      }
+      .reshuffle-btn:hover {
+        transform: translateY(-1px);
+      }
+      .reshuffle-btn:active {
+        transform: translateY(0);
+      }
+
+      /* ─────────── 카드 그리드 ─────────── */
+      .grid {
+        padding: 40px 60px 80px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 28px 20px;
+      }
+
+      .card {
+        position: relative;
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .card:hover {
+        transform: translateY(-4px);
+      }
+
+      .card-poster {
+        aspect-ratio: 2 / 3;
+        background: var(--bg-card);
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+        border: 1px solid var(--border);
+      }
+      .card-poster img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .card-poster .placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--text-faint);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      .card-title {
+        margin-top: 12px;
+        font-family: 'Fraunces', serif;
+        font-weight: 500;
+        font-size: 15px;
+        line-height: 1.3;
+        color: var(--text);
+      }
+
+      .card-num {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 500;
+        background: rgba(0, 0, 0, 0.7);
+        color: var(--accent);
+        padding: 3px 6px;
+        border-radius: 3px;
+        backdrop-filter: blur(4px);
+      }
+
+      /* ─────────── 빈 상태 / 로딩 / 에러 ─────────── */
+      .state-message {
+        padding: 100px 60px;
+        text-align: center;
+      }
+      .state-message .big {
+        font-family: 'Fraunces', serif;
+        font-weight: 500;
+        font-style: italic;
+        font-size: 32px;
+        color: var(--text);
+        margin-bottom: 16px;
+      }
+      .state-message .small {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        color: var(--text-dim);
+        line-height: 1.7;
+      }
+      .state-message .small a {
+        color: var(--accent);
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      .dots::after {
+        content: '';
+        display: inline-block;
+        width: 1em;
+        text-align: left;
+        animation: dots 1.4s infinite;
+      }
+      @keyframes dots {
+        0%, 20% { content: '.'; }
+        40% { content: '..'; }
+        60%, 100% { content: '...'; }
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border-strong);
+        border-left: 3px solid var(--accent);
+        padding: 14px 18px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--text);
+        border-radius: 4px;
+        z-index: 200;
+        max-width: 360px;
+        line-height: 1.6;
+        animation: toast-in 0.25s ease-out;
+      }
+      @keyframes toast-in {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="control-bar">
+      <div class="brand">shuffle<span class="dot">.</span></div>
+
+      <div class="mode-toggle">
+        <button class="mode-btn netflix" id="btn-netflix">Netflix</button>
+        <button class="mode-btn shuffle active" id="btn-shuffle">🎲 Shuffle</button>
+      </div>
+
+      <div class="spacer"></div>
+
+      <button class="secondary-btn" id="btn-login" title="넷플릭스 로그인 페이지로 이동">
+        Login
+      </button>
+      <button class="secondary-btn" id="btn-browse" title="넷플릭스 메인으로 이동">
+        Browse
+      </button>
+      <button class="secondary-btn" id="btn-extract" title="실제 넷플릭스에서 추출 (3단계 검증용)">
+        ⟳ Extract
+      </button>
+    </div>
+
+    <main class="main" id="main">
+      <header class="shuffle-header">
+        <div>
+          <h1 class="shuffle-title">
+            <span class="it">우연히,</span><br />발견하기
+          </h1>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 16px;">
+          <div class="shuffle-meta" id="meta">
+            shuffle <span class="num" id="seed">#1</span><br />
+            <span id="count">0</span> titles · mock data
+          </div>
+          <button class="reshuffle-btn" id="btn-reshuffle">↻ Reshuffle</button>
+        </div>
+      </header>
+
+      <section id="content"></section>
+    </main>
+
+    <script>
+      // ──────────────────────────────────────────────────────
+      // mock 데이터 (1단계 검증용. 4단계에서 실데이터로 교체)
+      // ──────────────────────────────────────────────────────
+      const MOCK_TITLES = [
+        { id: 'm1', title: '괴이한 시간 여행자', thumbnail: '' },
+        { id: 'm2', title: '한낮의 별자리', thumbnail: '' },
+        { id: 'm3', title: '얼어붙은 도시의 노래', thumbnail: '' },
+        { id: 'm4', title: '여름이 끝나기 전에', thumbnail: '' },
+        { id: 'm5', title: '검은 숲의 비밀', thumbnail: '' },
+        { id: 'm6', title: '마지막 우주비행사', thumbnail: '' },
+        { id: 'm7', title: '이름 없는 거리', thumbnail: '' },
+        { id: 'm8', title: '8월의 편지', thumbnail: '' },
+        { id: 'm9', title: '바람의 색깔', thumbnail: '' },
+        { id: 'm10', title: '잊혀진 등대지기', thumbnail: '' },
+        { id: 'm11', title: '도시와 별', thumbnail: '' },
+        { id: 'm12', title: '비 오는 날의 카페', thumbnail: '' },
+      ];
+
+      let titles = MOCK_TITLES;
+      let isMock = true;
+      let seedCount = 1;
+
+      const $ = (id) => document.getElementById(id);
+      const btnNetflix = $('btn-netflix');
+      const btnShuffle = $('btn-shuffle');
+      const btnLogin = $('btn-login');
+      const btnBrowse = $('btn-browse');
+      const btnExtract = $('btn-extract');
+      const btnReshuffle = $('btn-reshuffle');
+      const content = $('content');
+      const seedEl = $('seed');
+      const countEl = $('count');
+      const metaEl = $('meta');
+
+      // ──────────────────────────────────────────────────────
+      // 셔플 (Fisher-Yates) — 함수명 변경: shuffle → shuffleArray
+      // (window.shuffle과 충돌 방지)
+      // ──────────────────────────────────────────────────────
+      function shuffleArray(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function renderGrid(items) {
+        const grid = document.createElement('div');
+        grid.className = 'grid';
+        items.forEach((t, i) => {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="card-poster">
+              ${t.thumbnail
+                ? `<img src="${t.thumbnail}" alt="${escapeHtml(t.title)}" />`
+                : `<div class="placeholder">no preview</div>`}
+              <div class="card-num">${String(i + 1).padStart(2, '0')}</div>
+            </div>
+            <div class="card-title">${escapeHtml(t.title || 'Untitled')}</div>
+          `;
+          card.addEventListener('click', () => {
+            if (isMock) {
+              showToast(`[mock] "${t.title}" 클릭됨. 4단계에서 시스템 브라우저 열기 연결 예정`);
+            } else {
+              window.shuffle.openExternal(`https://www.netflix.com/watch/${t.id}`);
+            }
+          });
+          grid.appendChild(card);
+        });
+        content.replaceChildren(grid);
+      }
+
+      function renderMessage(big, small) {
+        const div = document.createElement('div');
+        div.className = 'state-message';
+        div.innerHTML = `<div class="big">${big}</div><div class="small">${small}</div>`;
+        content.replaceChildren(div);
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[c]));
+      }
+
+      function updateMeta() {
+        seedEl.textContent = `#${seedCount}`;
+        countEl.textContent = titles.length;
+        metaEl.innerHTML = `
+          shuffle <span class="num">#${seedCount}</span><br />
+          ${titles.length} titles · ${isMock ? 'mock data' : 'live'}
+        `;
+      }
+
+      function doShuffle() {
+        seedCount++;
+        renderGrid(shuffleArray(titles));
+        updateMeta();
+      }
+
+      let toastTimer = null;
+      function showToast(msg, ms = 4000) {
+        const existing = document.querySelector('.toast');
+        if (existing) existing.remove();
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.textContent = msg;
+        document.body.appendChild(t);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.remove(), ms);
+      }
+
+      function setActiveMode(mode) {
+        btnNetflix.classList.toggle('active', mode === 'netflix');
+        btnShuffle.classList.toggle('active', mode === 'shuffle');
+      }
+
+      btnNetflix.addEventListener('click', async () => {
+        await window.shuffle.setMode('netflix');
+      });
+
+      btnShuffle.addEventListener('click', async () => {
+        await window.shuffle.setMode('shuffle');
+      });
+
+      window.shuffle.onModeChanged((mode) => {
+        setActiveMode(mode);
+      });
+
+      btnLogin.addEventListener('click', async () => {
+        await window.shuffle.netflixGo('login');
+        await window.shuffle.setMode('netflix');
+      });
+      btnBrowse.addEventListener('click', async () => {
+        await window.shuffle.netflixGo('browse');
+        await window.shuffle.setMode('netflix');
+      });
+
+      btnReshuffle.addEventListener('click', doShuffle);
+
+      btnExtract.addEventListener('click', async () => {
+        btnExtract.disabled = true;
+        btnExtract.textContent = '⟳ Extracting';
+        renderMessage(
+          '추천 가져오는 중<span class="dots"></span>',
+          '백그라운드에서 넷플릭스 페이지를 읽고 있어요.<br />보통 10~30초 정도 걸려요.'
+        );
+
+        try {
+          const result = await window.shuffle.extractNetflix();
+          console.log('[extract] result:', result);
+
+          if (!result.ok) {
+            const hint = result.reason === 'not-logged-in'
+              ? '<a id="goto-login">→ 로그인 페이지로 이동</a>'
+              : '';
+            renderMessage(
+              '추출 실패',
+              `${escapeHtml(result.message || result.reason)}<br />${hint}`
+            );
+            const link = document.getElementById('goto-login');
+            if (link) {
+              link.addEventListener('click', async () => {
+                await window.shuffle.netflixGo('login');
+                await window.shuffle.setMode('netflix');
+              });
+            }
+            showToast(`추출 실패: ${result.reason}`);
+            return;
+          }
+
+          titles = result.titles;
+          isMock = false;
+          seedCount = 1;
+          renderGrid(shuffleArray(titles));
+          updateMeta();
+          showToast(`${titles.length}개 작품 추출 완료. 콘솔에서 결과 확인 가능.`);
+        } catch (err) {
+          console.error('[extract] error:', err);
+          renderMessage('추출 에러', escapeHtml(String(err && err.message || err)));
+          showToast('추출 중 에러 발생. 콘솔 확인.');
+        } finally {
+          btnExtract.disabled = false;
+          btnExtract.textContent = '⟳ Extract';
+        }
+      });
+
+      // 초기 렌더
+      renderGrid(shuffleArray(titles));
+      updateMeta();
+    </script>
+  </body>
+</html>

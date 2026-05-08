@@ -1,0 +1,12 @@
+{
+  "name": "netflix-shuffle",
+  "version": "0.1.0",
+  "description": "Toggle between Netflix and a shuffled card view of your own recommendations",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^28.0.0"
+  }
+}
